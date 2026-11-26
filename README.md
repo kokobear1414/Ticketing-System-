@@ -1,36 +1,70 @@
-This is a [Next.js](https://nextjs.org) project bootstrapped with [`create-next-app`](https://nextjs.org/docs/app/api-reference/cli/create-next-app).
+# IT Help Desk Ticketing System
 
-## Getting Started
+A web-based help desk where staff report IT problems, technicians work on and resolve the tickets assigned to them, and admins assign tickets, manage users and track progress.
 
-First, run the development server:
+Built with **Next.js 16**, **React 19**, **Tailwind CSS 4** and **MySQL 8.4** (in Docker).
+
+## Features
+
+- **Three roles**, each with its own dashboard:
+  - **Staff:** submit tickets, track their status, and comment on their own tickets.
+  - **Technician:** update status and priority, add notes, and record the resolution on assigned tickets.
+  - **Admin:** see every ticket, assign or reassign technicians, close resolved tickets, and manage user accounts.
+- Ticket lifecycle `OPEN → ASSIGNED → IN_PROGRESS → RESOLVED → CLOSED`, with each role allowed only certain status changes.
+- A full history timeline and comments on every ticket.
+- Search, filters and pagination on ticket lists.
+- Login sessions stored in a signed cookie (HMAC-SHA256), with access checked by role.
+
+See [FEATURES.md](FEATURES.md) for the full requirements and [CODE_GUIDE.md](CODE_GUIDE.md) for a walkthrough of the code.
+
+## Getting started
+
+Requirements: Node.js 20+ and Docker.
 
 ```bash
+# 1. Install dependencies
+npm install
+
+# 2. Create your env file, then set SESSION_SECRET to a long random string
+cp .env.example .env
+
+# 3. Start MySQL
+docker compose up -d
+
+# 4. Create the tables and load the sample data
+docker exec -i helpdesk-mysql mysql -uhelpdesk_user -phelpdesk_password < src/db/schema.sql
+docker exec -i helpdesk-mysql mysql -uhelpdesk_user -phelpdesk_password < src/db/seed.sql
+
+# 5. Run the app at http://localhost:3000
 npm run dev
-# or
-yarn dev
-# or
-pnpm dev
-# or
-bun dev
 ```
 
-Open [http://localhost:3000](http://localhost:3000) with your browser to see the result.
+### Demo accounts
 
-You can start editing the page by modifying `app/page.tsx`. The page auto-updates as you edit the file.
+Every account's password is `Password123!`.
 
-This project uses [`next/font`](https://nextjs.org/docs/app/building-your-application/optimizing/fonts) to automatically optimize and load [Geist](https://vercel.com/font), a new font family for Vercel.
+| Role | Email |
+|---|---|
+| Admin | admin@helpdesk.local |
+| Technician | farid@helpdesk.local, meiling@helpdesk.local |
+| Staff | nurul@helpdesk.local, daniel@helpdesk.local |
 
-## Learn More
+## Project structure
 
-To learn more about Next.js, take a look at the following resources:
+```
+src/
+├── app/          Pages for each role (admin, technician, staff) and login
+├── actions/      Server actions (auth, tickets, comments, users)
+├── services/     Business rules and database queries
+├── components/   UI components
+├── lib/          Database pool, session and helper functions
+├── db/           schema.sql and seed.sql
+└── proxy.ts      Sends logged-out users and users without the right role away from protected pages
+```
 
-- [Next.js Documentation](https://nextjs.org/docs) - learn about Next.js features and API.
-- [Learn Next.js](https://nextjs.org/learn) - an interactive Next.js tutorial.
+## Notes
 
-You can check out [the Next.js GitHub repository](https://github.com/vercel/next.js) - your feedback and contributions are welcome!
+This is a portfolio and learning project, not meant for production use as it stands:
 
-## Deploy on Vercel
-
-The easiest way to deploy your Next.js app is to use the [Vercel Platform](https://vercel.com/new?utm_medium=default-template&filter=next.js&utm_source=create-next-app&utm_campaign=create-next-app-readme) from the creators of Next.js.
-
-Check out our [Next.js deployment documentation](https://nextjs.org/docs/app/building-your-application/deploying) for more details.
+- **Passwords are stored in plain text on purpose**, to keep the project simple. Before any real use, hash them (for example with bcrypt).
+- The database credentials in `docker-compose.yml` and `.env.example` are local development defaults only.
